@@ -1,0 +1,2313 @@
+[
+  {
+    "name": "test_direct_chat_bridges_responses_model",
+    "path": "/v1/chat/completions",
+    "request": {
+      "model": "gpt-5.6-terra",
+      "messages": [
+        {
+          "role": "developer",
+          "content": "Keep this separate"
+        },
+        {
+          "role": "user",
+          "content": "Hi"
+        }
+      ]
+    },
+    "response_status": 200,
+    "response": {
+      "id": "resp_1",
+      "object": "chat.completion",
+      "created": "@timestamp",
+      "model": "gpt-5.6-terra",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "answer"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 2,
+        "completion_tokens": 1,
+        "total_tokens": 3,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    },
+    "upstream_path": "/responses",
+    "upstream_request": {
+      "model": "gpt-5.6-terra",
+      "input": [
+        {
+          "type": "message",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "instructions": "Keep this separate"
+    },
+    "initiator": "user",
+    "upstream_response": {
+      "id": "resp_1",
+      "status": "completed",
+      "output": [
+        {
+          "type": "message",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "answer"
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1
+      }
+    }
+  },
+  {
+    "name": "test_native_chat_stream_preserves_wire_metadata_and_usage",
+    "path": "/v1/chat/completions",
+    "request": {
+      "model": "gpt-4.1",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hi"
+        }
+      ],
+      "stream": true
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "choices": [
+          {
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 12,
+          "completion_tokens": 3
+        }
+      },
+      "[DONE]"
+    ],
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gpt-4.1",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hi"
+        }
+      ],
+      "stream": true
+    },
+    "initiator": "user",
+    "upstream_stream": ": heartbeat\r\n\r\nid: 1\r\ndata: { \"choices\": [{\"finish_reason\":\"stop\"}],\r\ndata: \"usage\": {\"prompt_tokens\": 12,\"completion_tokens\":3} }\r\n\r\ndata: [DONE]\r\n\r\n"
+  },
+  {
+    "name": "test_chat_stream_truncation_emits_error_finish_and_done",
+    "path": "/v1/chat/completions",
+    "request": {
+      "model": "gpt-4.1",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hi"
+        }
+      ],
+      "stream": true
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "choices": [
+          {
+            "delta": {
+              "content": "partial"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "error": {
+          "message": "upstream stream error",
+          "type": "upstream_error"
+        }
+      },
+      "[DONE]"
+    ],
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gpt-4.1",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hi"
+        }
+      ],
+      "stream": true
+    },
+    "initiator": "user",
+    "upstream_stream": "data: {\"choices\":[{\"delta\":{\"content\":\"partial\"},\"finish_reason\":null}]}\n\n"
+  },
+  {
+    "name": "test_gemini_stream_and_follow_up_tool_result[True]",
+    "path": "/v1beta/models/gemini-4-neon:streamGenerateContent",
+    "request": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "functionDeclarations": [
+            {
+              "name": "test"
+            }
+          ]
+        }
+      ],
+      "generationConfig": {
+        "thinkingConfig": {
+          "thinkingLevel": "HIGH"
+        }
+      }
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "candidates": [
+          {
+            "index": 0,
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "functionCall": {
+                    "name": "test",
+                    "args": {
+                      "x": 42
+                    },
+                    "id": "call_1"
+                  },
+                  "thoughtSignature": "opaque"
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 2,
+          "candidatesTokenCount": 3,
+          "totalTokenCount": 5
+        }
+      }
+    ],
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gemini-4-neon",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "test",
+            "description": "",
+            "parameters": {
+              "type": "object"
+            }
+          }
+        }
+      ],
+      "reasoning_effort": "high",
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      }
+    },
+    "initiator": "user",
+    "upstream_stream": "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"function\":{\"name\":\"test\",\"arguments\":\"{\\\"x\\\":\"}}],\"reasoning_opaque\":\"opaque\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"42}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":2,\"completion_tokens\":3}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "name": "test_gemini_stream_and_follow_up_tool_result[True]",
+    "path": "/v1/models/gemini-4-neon:generateContent",
+    "request": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hi"
+            }
+          ]
+        },
+        {
+          "role": "model",
+          "parts": [
+            {
+              "functionCall": {
+                "name": "test",
+                "args": {
+                  "x": 42
+                },
+                "id": "call_1"
+              },
+              "thoughtSignature": "opaque"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "parts": [
+            {
+              "functionResponse": {
+                "name": "test",
+                "response": {
+                  "ok": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "response_status": 200,
+    "response": {
+      "candidates": [
+        {
+          "index": 0,
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "ok"
+              }
+            ]
+          },
+          "finishReason": "MAX_TOKENS"
+        }
+      ]
+    },
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gemini-4-neon",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hi"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "call_1",
+              "function": {
+                "name": "test",
+                "arguments": "{\"x\": 42}"
+              }
+            }
+          ],
+          "reasoning_opaque": "opaque"
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "{\"ok\": true}"
+        }
+      ],
+      "stream": false
+    },
+    "initiator": "agent",
+    "upstream_response": {
+      "choices": [
+        {
+          "message": {
+            "content": "ok"
+          },
+          "finish_reason": "length"
+        }
+      ]
+    }
+  },
+  {
+    "name": "test_gemini_stream_and_follow_up_tool_result[False]",
+    "path": "/v1beta/models/gemini-4-neon:generateContent",
+    "request": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "functionDeclarations": [
+            {
+              "name": "test"
+            }
+          ]
+        }
+      ],
+      "generationConfig": {
+        "thinkingConfig": {
+          "thinkingLevel": "HIGH"
+        }
+      }
+    },
+    "response_status": 200,
+    "response": {
+      "candidates": [
+        {
+          "index": 0,
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "name": "test",
+                  "args": {
+                    "x": 42
+                  },
+                  "id": "call_1"
+                },
+                "thoughtSignature": "opaque"
+              }
+            ]
+          },
+          "finishReason": "STOP"
+        }
+      ],
+      "usageMetadata": {
+        "promptTokenCount": 2,
+        "candidatesTokenCount": 3,
+        "totalTokenCount": 5
+      }
+    },
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gemini-4-neon",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "test",
+            "description": "",
+            "parameters": {
+              "type": "object"
+            }
+          }
+        }
+      ],
+      "reasoning_effort": "high",
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      }
+    },
+    "initiator": "user",
+    "upstream_stream": "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"function\":{\"name\":\"test\",\"arguments\":\"{\\\"x\\\":\"}}],\"reasoning_opaque\":\"opaque\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"42}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":2,\"completion_tokens\":3}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "name": "test_gemini_stream_and_follow_up_tool_result[False]",
+    "path": "/v1/models/gemini-4-neon:generateContent",
+    "request": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hi"
+            }
+          ]
+        },
+        {
+          "role": "model",
+          "parts": [
+            {
+              "functionCall": {
+                "name": "test",
+                "args": {
+                  "x": 42
+                },
+                "id": "call_1"
+              },
+              "thoughtSignature": "opaque"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "parts": [
+            {
+              "functionResponse": {
+                "name": "test",
+                "response": {
+                  "ok": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "response_status": 200,
+    "response": {
+      "candidates": [
+        {
+          "index": 0,
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "ok"
+              }
+            ]
+          },
+          "finishReason": "MAX_TOKENS"
+        }
+      ]
+    },
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gemini-4-neon",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hi"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "call_1",
+              "function": {
+                "name": "test",
+                "arguments": "{\"x\": 42}"
+              }
+            }
+          ],
+          "reasoning_opaque": "opaque"
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "{\"ok\": true}"
+        }
+      ],
+      "stream": false
+    },
+    "initiator": "agent",
+    "upstream_response": {
+      "choices": [
+        {
+          "message": {
+            "content": "ok"
+          },
+          "finish_reason": "length"
+        }
+      ]
+    }
+  },
+  {
+    "name": "test_gemini_stream_reports_interruption[disconnect]",
+    "path": "/v1beta/models/gemini-4-neon:streamGenerateContent",
+    "request": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hi"
+            }
+          ]
+        }
+      ]
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "candidates": [
+          {
+            "index": 0,
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "thinking",
+                  "thought": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "error": {
+          "code": 502,
+          "message": "Upstream chat stream ended before completion",
+          "status": "INTERNAL"
+        }
+      }
+    ],
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gemini-4-neon",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      }
+    },
+    "initiator": "user",
+    "upstream_stream": "data: {\"choices\":[{\"delta\":{\"reasoning_text\":\"thinking\"}}]}\n\n"
+  },
+  {
+    "name": "test_gemini_stream_reports_interruption[done]",
+    "path": "/v1beta/models/gemini-4-neon:streamGenerateContent",
+    "request": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hi"
+            }
+          ]
+        }
+      ]
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "candidates": [
+          {
+            "index": 0,
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "thinking",
+                  "thought": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "error": {
+          "code": 502,
+          "message": "Upstream chat stream ended before completion",
+          "status": "INTERNAL"
+        }
+      }
+    ],
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gemini-4-neon",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      }
+    },
+    "initiator": "user",
+    "upstream_stream": "data: {\"choices\":[{\"delta\":{\"reasoning_text\":\"thinking\"}}]}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "name": "test_gemini_stream_reports_interruption[error]",
+    "path": "/v1beta/models/gemini-4-neon:streamGenerateContent",
+    "request": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hi"
+            }
+          ]
+        }
+      ]
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "candidates": [
+          {
+            "index": 0,
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "thinking",
+                  "thought": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "error": {
+          "code": 502,
+          "message": "Upstream chat stream ended before completion",
+          "status": "INTERNAL"
+        }
+      }
+    ],
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gemini-4-neon",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      }
+    },
+    "initiator": "user",
+    "upstream_stream": "data: {\"choices\":[{\"delta\":{\"reasoning_text\":\"thinking\"}}]}\n\ndata: {\"error\":{\"message\":\"failed\"}}\n\n"
+  },
+  {
+    "name": "test_gemini_rejects_unsupported_tools",
+    "path": "/v1beta/models/gemini-4-neon:generateContent",
+    "request": {
+      "tools": [
+        {
+          "googleSearch": {}
+        }
+      ],
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hi"
+            }
+          ]
+        }
+      ]
+    },
+    "response_status": 400,
+    "response": {
+      "error": {
+        "code": 400,
+        "message": "Unsupported Gemini tool: googleSearch",
+        "status": "INVALID_ARGUMENT"
+      }
+    }
+  },
+  {
+    "name": "test_gemini_rejects_unsupported_tools",
+    "path": "/v1beta/models/gemini-4-neon:countTokens",
+    "request": {},
+    "response_status": 404,
+    "response": {
+      "error": {
+        "code": 404,
+        "message": "Unsupported generation method",
+        "status": "NOT_FOUND"
+      }
+    }
+  },
+  {
+    "name": "test_gemini_rejects_unsupported_tools",
+    "path": "/v1/models/gpt-4.1:generateContent",
+    "request": {},
+    "response_status": 404,
+    "response": {
+      "error": {
+        "code": 404,
+        "message": "Model not found",
+        "status": "NOT_FOUND"
+      }
+    }
+  },
+  {
+    "name": "test_gemini_rejects_unsupported_tools",
+    "path": "/v1beta/models/gemini-4-neon:generateContent",
+    "request": {
+      "contents": []
+    },
+    "response_status": 400,
+    "response": {
+      "error": {
+        "code": 400,
+        "message": "Invalid or unsupported Gemini request",
+        "status": "INVALID_ARGUMENT"
+      }
+    }
+  },
+  {
+    "name": "test_gemini_upstream_error",
+    "path": "/v1beta/models/gemini-4-neon:generateContent",
+    "request": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hi"
+            }
+          ]
+        }
+      ]
+    },
+    "response_status": 429,
+    "response": {
+      "error": {
+        "code": 429,
+        "message": "slow down",
+        "status": "RESOURCE_EXHAUSTED"
+      }
+    },
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gemini-4-neon",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "stream": false
+    },
+    "initiator": "user",
+    "upstream_status": 429,
+    "upstream_response": {
+      "error": {
+        "message": "slow down"
+      }
+    }
+  },
+  {
+    "name": "test_native_buffered_tools_metadata_headers_and_usage",
+    "path": "/v1/messages",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        },
+        {
+          "role": "assistant",
+          "content": "yes"
+        }
+      ],
+      "max_tokens": 999999,
+      "system": [
+        {
+          "type": "text",
+          "text": "Read."
+        }
+      ],
+      "tools": [
+        {
+          "name": "read",
+          "input_schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "thinking": {
+        "type": "adaptive"
+      },
+      "safeguards": {
+        "opaque": true
+      },
+      "service_tier": "standard_only"
+    },
+    "response_status": 200,
+    "response": {
+      "type": "message",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_abc",
+          "name": "read",
+          "input": {}
+        }
+      ],
+      "safeguard_results": [
+        {
+          "opaque": true
+        }
+      ],
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 5,
+        "cache_read_input_tokens": 3,
+        "output_tokens": 8
+      }
+    },
+    "upstream_path": "/v1/messages",
+    "upstream_request": {
+      "model": "claude-sonnet-5.5",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        },
+        {
+          "role": "assistant",
+          "content": "yes"
+        }
+      ],
+      "max_tokens": 999999,
+      "system": [
+        {
+          "type": "text",
+          "text": "Read."
+        }
+      ],
+      "tools": [
+        {
+          "name": "read",
+          "input_schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "thinking": {
+        "type": "adaptive"
+      },
+      "safeguards": {
+        "opaque": true
+      }
+    },
+    "initiator": "agent",
+    "upstream_response": {
+      "type": "message",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_abc",
+          "name": "read",
+          "input": {}
+        }
+      ],
+      "safeguard_results": [
+        {
+          "opaque": true
+        }
+      ],
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 5,
+        "cache_read_input_tokens": 3,
+        "output_tokens": 8
+      }
+    }
+  },
+  {
+    "name": "test_native_fragmented_stream_guard_and_usage[complete]",
+    "path": "/v1/messages",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "type": "message_start",
+        "message": {
+          "usage": {
+            "input_tokens": 7,
+            "cache_read_input_tokens": 3
+          }
+        }
+      },
+      {
+        "type": "message_delta",
+        "usage": {
+          "output_tokens": 2
+        }
+      },
+      {
+        "type": "message_stop"
+      }
+    ],
+    "upstream_path": "/v1/messages",
+    "upstream_request": {
+      "model": "claude-sonnet-5.5",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "initiator": "user",
+    "upstream_stream": "event: message_start\r\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":7,\"cache_read_input_tokens\":3}}}\r\n\r\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":2}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+  },
+  {
+    "name": "test_native_fragmented_stream_guard_and_usage[truncated]",
+    "path": "/v1/messages",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "type": "message_start",
+        "message": {
+          "usage": {
+            "input_tokens": 7,
+            "cache_read_input_tokens": 3
+          }
+        }
+      },
+      {
+        "type": "message_delta",
+        "usage": {
+          "output_tokens": 2
+        }
+      },
+      {
+        "type": "error",
+        "error": {
+          "type": "api_error",
+          "message": "upstream stream error"
+        }
+      }
+    ],
+    "upstream_path": "/v1/messages",
+    "upstream_request": {
+      "model": "claude-sonnet-5.5",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "initiator": "user",
+    "upstream_stream": "event: message_start\r\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":7,\"cache_read_input_tokens\":3}}}\r\n\r\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":2}}\n\nevent: partial"
+  },
+  {
+    "name": "test_native_fragmented_stream_guard_and_usage[reset]",
+    "path": "/v1/messages",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "type": "message_start",
+        "message": {
+          "usage": {
+            "input_tokens": 7,
+            "cache_read_input_tokens": 3
+          }
+        }
+      },
+      {
+        "type": "message_delta",
+        "usage": {
+          "output_tokens": 2
+        }
+      },
+      {
+        "type": "error",
+        "error": {
+          "type": "api_error",
+          "message": "upstream stream error"
+        }
+      }
+    ],
+    "upstream_path": "/v1/messages",
+    "upstream_request": {
+      "model": "claude-sonnet-5.5",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "initiator": "user",
+    "upstream_stream": "event: message_start\r\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":7,\"cache_read_input_tokens\":3}}}\r\n\r\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":2}}\n\nevent: partial"
+  },
+  {
+    "name": "test_native_fragmented_stream_guard_and_usage[wrong-type]",
+    "path": "/v1/messages",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "type": "message_start",
+        "message": {
+          "usage": {
+            "input_tokens": 7,
+            "cache_read_input_tokens": 3
+          }
+        }
+      },
+      {
+        "type": "message_delta",
+        "usage": {
+          "output_tokens": 2
+        }
+      },
+      {
+        "type": "error",
+        "error": {
+          "type": "api_error",
+          "message": "upstream stream error"
+        }
+      }
+    ],
+    "upstream_path": "/v1/messages",
+    "upstream_request": {
+      "model": "claude-sonnet-5.5",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "initiator": "user",
+    "upstream_stream": "event: message_start\r\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":7,\"cache_read_input_tokens\":3}}}\r\n\r\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":2}}\n\nevent: message_stop\ndata: {\"type\":\"ping\"}\n\n",
+    "difference": "Reject the mismatched ping instead of passing it through as message_stop."
+  },
+  {
+    "name": "test_native_fragmented_stream_guard_and_usage[error]",
+    "path": "/v1/messages",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "type": "message_start",
+        "message": {
+          "usage": {
+            "input_tokens": 7,
+            "cache_read_input_tokens": 3
+          }
+        }
+      },
+      {
+        "type": "message_delta",
+        "usage": {
+          "output_tokens": 2
+        }
+      },
+      {
+        "type": "error"
+      }
+    ],
+    "upstream_path": "/v1/messages",
+    "upstream_request": {
+      "model": "claude-sonnet-5.5",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "initiator": "user",
+    "upstream_stream": "event: message_start\r\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":7,\"cache_read_input_tokens\":3}}}\r\n\r\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":2}}\n\nevent: error\ndata: {\"type\":\"error\"}\n\n"
+  },
+  {
+    "name": "test_native_upstream_error_preserves_status_and_envelope[True]",
+    "path": "/v1/messages",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "response_status": 429,
+    "response": {
+      "type": "error",
+      "error": {
+        "type": "rate_limit_error"
+      },
+      "request_id": "id"
+    },
+    "upstream_path": "/v1/messages",
+    "upstream_request": {
+      "model": "claude-sonnet-5.5",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "initiator": "user",
+    "upstream_status": 429,
+    "upstream_response": {
+      "type": "error",
+      "error": {
+        "type": "rate_limit_error"
+      },
+      "request_id": "id"
+    }
+  },
+  {
+    "name": "test_native_upstream_error_preserves_status_and_envelope[False]",
+    "path": "/v1/messages",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": false
+    },
+    "response_status": 429,
+    "response": {
+      "type": "error",
+      "error": {
+        "type": "rate_limit_error"
+      },
+      "request_id": "id"
+    },
+    "upstream_path": "/v1/messages",
+    "upstream_request": {
+      "model": "claude-sonnet-5.5",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": false
+    },
+    "initiator": "user",
+    "upstream_status": 429,
+    "upstream_response": {
+      "type": "error",
+      "error": {
+        "type": "rate_limit_error"
+      },
+      "request_id": "id"
+    }
+  },
+  {
+    "name": "test_unbounded_document_counts_and_invalid_images_rejected_locally",
+    "path": "/v1/messages/count_tokens",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "content": [
+                {
+                  "type": "document",
+                  "source": {
+                    "type": "url",
+                    "url": "secret"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "max_tokens": 10
+    },
+    "response_status": 400,
+    "response": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "message": "document sources must use locally bounded text/plain text or content blocks"
+      }
+    }
+  },
+  {
+    "name": "test_unbounded_document_counts_and_invalid_images_rejected_locally",
+    "path": "/v1/messages/count_tokens",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "content": [
+                {
+                  "type": "document",
+                  "source": {
+                    "type": "content",
+                    "content": [
+                      {}
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "max_tokens": 10
+    },
+    "response_status": 400,
+    "response": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "message": "document sources must use locally bounded text/plain text or content blocks"
+      }
+    }
+  },
+  {
+    "name": "test_native_count_is_advisory_only",
+    "path": "/v1/messages/count_tokens",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "document",
+              "source": {
+                "type": "text",
+                "media_type": "text/plain",
+                "data": "local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text local text "
+              }
+            }
+          ]
+        }
+      ],
+      "max_tokens": 10,
+      "system": "Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. Be brief. ",
+      "tools": [
+        {
+          "name": "read",
+          "description": "read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text read text "
+        }
+      ]
+    },
+    "response_status": 200,
+    "response": {
+      "input_tokens": 576
+    }
+  },
+  {
+    "name": "test_unknown_model_preserves_native_messages",
+    "path": "/v1/messages",
+    "request": {
+      "model": "claude-unregistered",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "system": "Preserve this"
+    },
+    "response_status": 200,
+    "response": {
+      "type": "message",
+      "content": []
+    },
+    "upstream_path": "/v1/messages",
+    "upstream_request": {
+      "model": "claude-unregistered",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10,
+      "system": "Preserve this"
+    },
+    "initiator": "user",
+    "upstream_response": {
+      "type": "message",
+      "content": []
+    }
+  },
+  {
+    "name": "test_other_chat_routes_keep_translation",
+    "path": "/v1/messages",
+    "request": {
+      "model": "gpt-4.1",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10
+    },
+    "response_status": 200,
+    "response": {
+      "id": "@msg_id",
+      "type": "message",
+      "role": "assistant",
+      "model": "gpt-4.1",
+      "content": [
+        {
+          "type": "text",
+          "text": "hello"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gpt-4.1",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "max_tokens": 10
+    },
+    "initiator": "user",
+    "upstream_response": {
+      "choices": [
+        {
+          "message": {
+            "content": "hello"
+          },
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  },
+  {
+    "name": "test_buffered_messages_applies_headers_system_merge_and_usage",
+    "path": "/v1/messages",
+    "request": {
+      "model": "sonnet",
+      "system": "Be concise.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hi"
+        }
+      ],
+      "max_tokens": 100
+    },
+    "response_status": 200,
+    "chat": true,
+    "response": {
+      "id": "chat_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "sonnet",
+      "content": [
+        {
+          "type": "text",
+          "text": "hello"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 5,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 1
+      }
+    },
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "claude-sonnet-5.5",
+      "messages": [
+        {
+          "role": "user",
+          "content": "<system_instructions>\nBe concise.\n</system_instructions>\n\nHi"
+        }
+      ],
+      "max_tokens": 100
+    },
+    "initiator": "user",
+    "upstream_response": {
+      "id": "chat_1",
+      "choices": [
+        {
+          "message": {
+            "role": "assistant",
+            "content": "hello"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 5,
+        "completion_tokens": 1
+      }
+    }
+  },
+  {
+    "name": "test_buffered_messages_with_tools_forces_stream_and_recovers_call",
+    "path": "/v1/messages",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Read"
+        }
+      ],
+      "max_tokens": 100,
+      "tools": [
+        {
+          "name": "read",
+          "input_schema": {
+            "type": "object",
+            "properties": {}
+          }
+        }
+      ]
+    },
+    "response_status": 200,
+    "chat": true,
+    "response": {
+      "id": "chat_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "sonnet",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "call_1",
+          "name": "read",
+          "input": {}
+        }
+      ],
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 2
+      }
+    },
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "claude-sonnet-5.5",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Read"
+        }
+      ],
+      "max_tokens": 100,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "parameters": {
+              "type": "object",
+              "properties": {}
+            }
+          }
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      }
+    },
+    "initiator": "user",
+    "upstream_stream": "data: {\"id\":\"chat_1\",\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":4,\"completion_tokens\":2}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "name": "test_messages_bridges_responses_only_model_and_preserves_probe_output",
+    "path": "/v1/messages",
+    "request": {
+      "model": "gpt-5.6-sol",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hi"
+        }
+      ],
+      "max_tokens": 1
+    },
+    "response_status": 200,
+    "response": {
+      "id": "resp_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "gpt-5.6-sol",
+      "content": [
+        {
+          "type": "text",
+          "text": "bridged"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 1
+      }
+    },
+    "upstream_path": "/responses",
+    "upstream_request": {
+      "model": "gpt-5.6-sol",
+      "input": [
+        {
+          "type": "message",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "max_output_tokens": 1
+    },
+    "initiator": "user",
+    "upstream_response": {
+      "id": "resp_1",
+      "status": "completed",
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "bridged"
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1
+      }
+    }
+  },
+  {
+    "name": "test_message_stream_is_anthropic_sse",
+    "path": "/v1/messages",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hi"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true
+    },
+    "response_status": 200,
+    "chat": true,
+    "response_stream": [
+      {
+        "type": "message_start",
+        "message": {
+          "id": "@msg_id",
+          "type": "message",
+          "role": "assistant",
+          "model": "sonnet",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "output_tokens": 0
+          }
+        }
+      },
+      {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "text",
+          "text": ""
+        }
+      },
+      {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "text_delta",
+          "text": "hello"
+        }
+      },
+      {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      {
+        "type": "message_delta",
+        "delta": {
+          "stop_reason": "end_turn",
+          "stop_sequence": null
+        },
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "output_tokens": 1
+        }
+      },
+      {
+        "type": "message_stop"
+      }
+    ],
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "claude-sonnet-5.5",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hi"
+        }
+      ],
+      "max_tokens": 10,
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      }
+    },
+    "initiator": "user",
+    "upstream_stream": "data: {\"choices\":[{\"delta\":{\"content\":\"hello\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":2,\"completion_tokens\":1}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "name": "test_count_tokens_is_local_and_needs_no_upstream_credential",
+    "path": "/v1/messages/count_tokens",
+    "request": {
+      "model": "sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Count this text"
+        }
+      ]
+    },
+    "response_status": 200,
+    "response": {
+      "input_tokens": 9
+    }
+  },
+  {
+    "name": "test_native_responses_buffered_applies_quirks",
+    "path": "/v1/responses",
+    "request": {
+      "model": "gpt-5.6-sol",
+      "input": "Hi",
+      "max_output_tokens": 1,
+      "tools": [
+        {
+          "type": "computer_use_preview"
+        }
+      ]
+    },
+    "response_status": 200,
+    "response": {
+      "id": "resp_1",
+      "status": "completed",
+      "model": "gpt-5.6-sol",
+      "output": [],
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 0
+      }
+    },
+    "upstream_path": "/responses",
+    "upstream_request": {
+      "model": "gpt-5.6-sol",
+      "input": "Hi",
+      "max_output_tokens": 1
+    },
+    "initiator": "user",
+    "upstream_response": {
+      "id": "resp_1",
+      "status": "completed",
+      "model": "gpt-5.6-sol",
+      "output": [],
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 0
+      }
+    }
+  },
+  {
+    "name": "test_codex_nested_tool_schemas_are_not_image_parts",
+    "path": "/v1/responses",
+    "request": {
+      "model": "gpt-5.6-sol",
+      "tools": [
+        {
+          "type": "function",
+          "name": "inspect",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "input": [
+        {
+          "type": "additional_tools",
+          "tools": [
+            {
+              "type": "function",
+              "name": "inspect",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "response_status": 200,
+    "response": {
+      "output": []
+    },
+    "upstream_path": "/responses",
+    "upstream_request": {
+      "model": "gpt-5.6-sol",
+      "tools": [
+        {
+          "type": "function",
+          "name": "inspect",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "input": [
+        {
+          "type": "additional_tools",
+          "tools": [
+            {
+              "type": "function",
+              "name": "inspect",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "initiator": "agent",
+    "upstream_response": {
+      "output": []
+    }
+  },
+  {
+    "name": "test_responses_filters_declarations_without_rewriting_native_history",
+    "path": "/v1/responses",
+    "request": {
+      "model": "gpt-5.4-nano-20261001",
+      "input": [
+        {
+          "type": "custom_tool_call",
+          "name": "apply_patch",
+          "input": "diff",
+          "call_id": "c"
+        }
+      ],
+      "tools": [
+        {
+          "type": "custom",
+          "name": "apply_patch"
+        },
+        {
+          "type": "tool_search"
+        }
+      ]
+    },
+    "response_status": 200,
+    "response": {
+      "output": [],
+      "model": "gpt-5.4-nano-20261001"
+    },
+    "upstream_path": "/responses",
+    "upstream_request": {
+      "model": "gpt-5.4-nano",
+      "input": [
+        {
+          "type": "custom_tool_call",
+          "name": "apply_patch",
+          "input": "diff",
+          "call_id": "c"
+        }
+      ],
+      "tools": [
+        {
+          "type": "custom",
+          "name": "apply_patch"
+        }
+      ]
+    },
+    "initiator": "agent",
+    "upstream_response": {
+      "output": []
+    }
+  },
+  {
+    "name": "test_chat_bridge_keeps_custom_history_as_function_pairs",
+    "path": "/v1/responses",
+    "request": {
+      "model": "gemini-4-neon",
+      "reasoning": {
+        "effort": "max"
+      },
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "type": "custom_tool_call",
+          "name": "edit",
+          "input": "x",
+          "call_id": "a"
+        },
+        {
+          "type": "custom_tool_call_output",
+          "call_id": "a",
+          "output": "ok"
+        }
+      ]
+    },
+    "response_status": 200,
+    "response": {
+      "id": "@resp_id",
+      "object": "response",
+      "created_at": "@timestamp",
+      "status": "completed",
+      "model": "gemini-4-neon",
+      "output": [
+        {
+          "id": "@msg_id",
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "ok",
+              "annotations": [],
+              "logprobs": []
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 0,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0
+        },
+        "output_tokens": 0,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 0
+      },
+      "error": null,
+      "incomplete_details": null,
+      "parallel_tool_calls": true,
+      "tool_choice": "auto",
+      "tools": []
+    },
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gemini-4-neon",
+      "messages": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "a",
+              "type": "function",
+              "function": {
+                "name": "edit",
+                "arguments": "{\"input\": \"x\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "a",
+          "content": "ok"
+        }
+      ],
+      "reasoning_effort": "xhigh"
+    },
+    "initiator": "agent",
+    "upstream_response": {
+      "choices": [
+        {
+          "message": {
+            "content": "ok"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "test_background_responses_are_rejected",
+    "path": "/v1/responses",
+    "request": {
+      "model": "gpt-5.6-sol",
+      "input": "Hi",
+      "background": true
+    },
+    "response_status": 400,
+    "response": {
+      "error": {
+        "type": "invalid_request_error",
+        "message": "background Responses are not supported"
+      }
+    }
+  },
+  {
+    "name": "test_native_responses_stream_preserves_named_events",
+    "path": "/v1/responses",
+    "request": {
+      "model": "gpt-5.6-sol",
+      "input": "Hi",
+      "stream": true
+    },
+    "response_status": 200,
+    "response_stream": [
+      {
+        "type": "response.created",
+        "response": {
+          "id": "resp_1"
+        }
+      },
+      {
+        "type": "response.completed",
+        "response": {
+          "usage": {
+            "input_tokens": 2,
+            "output_tokens": 1
+          }
+        }
+      }
+    ],
+    "upstream_path": "/responses",
+    "upstream_request": {
+      "model": "gpt-5.6-sol",
+      "input": "Hi",
+      "stream": true
+    },
+    "initiator": "user",
+    "upstream_stream": "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"id\":\"resp_1\"}}\n\nevent: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"usage\":{\"input_tokens\":2,\ndata: \"output_tokens\":1}}}\n\n"
+  },
+  {
+    "name": "test_responses_bridges_chat_only_copilot_model",
+    "path": "/v1/responses",
+    "request": {
+      "model": "gpt-4.1",
+      "input": "Hi"
+    },
+    "response_status": 200,
+    "response": {
+      "id": "chat_1",
+      "object": "response",
+      "created_at": "@timestamp",
+      "status": "completed",
+      "model": "gpt-4.1",
+      "output": [
+        {
+          "id": "@msg_id",
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "chat answer",
+              "annotations": [],
+              "logprobs": []
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 2,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0
+        },
+        "output_tokens": 1,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 3
+      },
+      "error": null,
+      "incomplete_details": null,
+      "parallel_tool_calls": true,
+      "tool_choice": "auto",
+      "tools": []
+    },
+    "upstream_path": "/chat/completions",
+    "upstream_request": {
+      "model": "gpt-4.1",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hi"
+        }
+      ]
+    },
+    "initiator": "user",
+    "upstream_response": {
+      "id": "chat_1",
+      "choices": [
+        {
+          "message": {
+            "role": "assistant",
+            "content": "chat answer"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 2,
+        "completion_tokens": 1
+      }
+    }
+  },
+  {
+    "name": "test_responses_bridge_rejects_stateful_continuation",
+    "path": "/v1/responses",
+    "request": {
+      "model": "gpt-4.1",
+      "input": "Hi",
+      "previous_response_id": "resp_previous"
+    },
+    "response_status": 400,
+    "response": {
+      "error": {
+        "type": "invalid_request_error",
+        "message": "previous_response_id is not supported when bridging Responses to Chat Completions"
+      }
+    }
+  }
+]

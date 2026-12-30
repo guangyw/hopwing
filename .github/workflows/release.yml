@@ -1,0 +1,89 @@
+name: Release Hopwing
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version matching Cargo.toml (e.g. v0.2.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, platform: macos-arm64, host: aarch64-apple-darwin }
+          - { runner: macos-15-intel, platform: macos-x86_64, host: x86_64-apple-darwin }
+          - { runner: ubuntu-22.04, platform: linux-x86_64, host: x86_64-unknown-linux-gnu }
+          - { runner: ubuntu-22.04-arm, platform: linux-arm64, host: aarch64-unknown-linux-gnu }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    env:
+      BUNDLE: hopwing-${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check tag and native target
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
+          [[ "$TAG" == "v$version" ]]
+          rustup update stable --no-self-update
+          rustc +stable -vV | grep -Fx 'host: ${{ matrix.host }}'
+      - run: cargo +stable test --release --locked
+      - run: cargo +stable build --release --locked --bin hopwing
+      - name: Package binary and managed installer
+        run: |
+          git -c tar.umask=0022 archive --format=tar.gz --prefix="$BUNDLE/" \
+            --add-file=target/release/hopwing -o "$BUNDLE.tar.gz" HEAD \
+            LICENSE README.md docs scripts setup.sh setup-copilot.sh
+          tar -xzf "$BUNDLE.tar.gz" -C "$RUNNER_TEMP"
+          test "$("$RUNNER_TEMP/$BUNDLE/hopwing" --version)" = "hopwing ${TAG#v}"
+      - name: Install and run the extracted bundle without Cargo
+        run: |
+          python -m pip install uv==0.7.18
+          HOPWING_TEST_BUNDLE="$RUNNER_TEMP/$BUNDLE" uv run --locked pytest -q tests/test_*.py tests/managed_install.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.BUNDLE }}
+          path: ${{ env.BUNDLE }}.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: hopwing-*
+          merge-multiple: true
+      - name: Publish verified archives and SHA-256 checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archives=(hopwing-{linux,macos}-{arm64,x86_64}.tar.gz)
+          sha256sum "${archives[@]}" > SHA256SUMS
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$TAG" <<< "$refs"; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Hopwing $TAG" --notes 'Download the archive for your OS and CPU, verify it against SHA256SUMS, and extract it. Use `./hopwing` directly or run `./setup.sh` for managed installation. No Rust toolchain required. Linux builds use glibc. macOS builds are not notarized.' \
+            "${archives[@]}" SHA256SUMS
